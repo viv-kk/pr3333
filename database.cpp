@@ -2,6 +2,7 @@
 #include <sys/stat.h>
 #include <iostream>
 #include <sys/types.h>
+#include <mutex>
 
 Database::Database(const string& dbName) : name(dbName) {
     cout << "[DATABASE][DEBUG] Creating database: " << dbName << endl;
@@ -11,6 +12,8 @@ Database::Database(const string& dbName) : name(dbName) {
 
 Database::~Database() {
     cout << "[DATABASE][DEBUG] Destroying database: " << name << endl;
+    // Синхронизируем доступ к коллекциям при уничтожении
+    std::lock_guard<std::mutex> lock(collectionMutex);
     auto items = collections.items();
     for (size_t i = 0; i < items.size(); i++) {
         delete items[i].second;
@@ -30,6 +33,9 @@ void Database::ensureDirectory() {
 }
 
 Collection* Database::getCollection(const string& collectionName) {
+    // Синхронизируем доступ к коллекциям
+    std::lock_guard<std::mutex> lock(collectionMutex);
+    
     Collection* coll = nullptr;
     if (collections.get(collectionName, coll)) {
         return coll;
